@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteScan AI — Local SEO Citation Audit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════ HEADER ══ -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🔍</div>
+      Cite<span class="logo-accent">Scan</span> <span class="logo-ai">AI</span>
+    </div>
+    <div class="header-center">
+      <div class="scan-line-bar" id="scanLineBar">
+        <div class="scan-line" id="scanLine"></div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-live">● LIVE</span>
+      <span class="badge">v2.4.1</span>
+      <span class="badge">Local SEO Audit</span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════ APP GRID ══ -->
+  <div class="app" id="app">
+
+    <!-- ── LEFT PANEL: NAP Input ── -->
+    <aside class="panel panel-left" id="panelLeft">
+
+      <div class="panel-title">NAP Profile</div>
+
+      <div class="nap-card">
+        <div class="nap-card-label">⚡ Client Business Data</div>
+
+        <div class="form-group">
+          <label for="bizName">Business Name</label>
+          <input type="text" id="bizName" placeholder="e.g. Green Valley Gutters" value="Green Valley Gutters" />
+        </div>
+        <div class="form-group">
+          <label for="bizAddr">Address</label>
+          <input type="text" id="bizAddr" placeholder="123 Main St, Austin TX 78701" value="123 Main St, Austin TX 78701" />
+        </div>
+        <div class="form-group">
+          <label for="bizPhone">Phone</label>
+          <input type="text" id="bizPhone" placeholder="(512) 555-0192" value="(512) 555-0192" />
+        </div>
+        <div class="form-group mb0">
+          <label for="bizWeb">Website URL <span class="label-optional">(optional)</span></label>
+          <input type="text" id="bizWeb" placeholder="https://yoursite.com" value="https://greenvalleygutters.com" />
+        </div>
+      </div>
+
+      <div class="panel-title">Citation URLs</div>
+
+      <div class="form-group">
+        <label for="urlInput">Paste URLs <span class="label-optional">(one per line)</span></label>
+        <textarea id="urlInput" placeholder="https://yelp.com/biz/...&#10;https://yellowpages.com/...&#10;https://bbb.org/..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-sm" onclick="App.loadDemo()">📂 Load Demo</button>
+        <button class="btn btn-ghost" onclick="App.clearAll()">🗑 Clear</button>
+      </div>
+
+      <button class="btn btn-primary" id="scanBtn" onclick="App.runScan()">
+        <span class="btn-icon">⚡</span> Run Citation Audit
+      </button>
+
+      <!-- Scoring Info -->
+      <div class="score-info-card">
+        <div class="score-info-title">Confidence Scoring</div>
+        <div class="score-info-rows">
+          <div class="score-info-row">
+            <span>📞 Phone match</span>
+            <span class="score-val cyan">+50%</span>
+          </div>
+          <div class="score-info-row">
+            <span>📍 Address match</span>
+            <span class="score-val amber">+30%</span>
+          </div>
+          <div class="score-info-row">
+            <span>🔤 Name similarity</span>
+            <span class="score-val green">+20%</span>
+          </div>
+        </div>
+        <div class="score-thresholds">
+          <span class="threshold green">80%+ Same</span>
+          <span class="threshold amber">50–79% Review</span>
+          <span class="threshold red">&lt;50% Different</span>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div class="panel-title" style="margin-top:20px;">Export Results</div>
+      <button class="btn btn-export green-export" onclick="App.exportCSV()">📊 Download CSV</button>
+      <button class="btn btn-export purple-export" onclick="App.exportExcel()">📋 Download Excel</button>
+
+    </aside>
+
+    <!-- ── CENTER PANEL: Results ── -->
+    <main class="panel-center" id="centerPanel">
+
+      <!-- Stats Bar -->
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-val cyan" id="stat-total">0</div>
+          <div class="stat-label">Total Scanned</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val green" id="stat-correct">0</div>
+          <div class="stat-label">Correct NAP</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val amber" id="stat-partial">0</div>
+          <div class="stat-label">Partial Error</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val red" id="stat-wrong">0</div>
+          <div class="stat-label">Wrong NAP</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val purple" id="stat-nocite">0</div>
+          <div class="stat-label">Not a Citation</div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <button class="filter-chip active" data-filter="all" onclick="App.setFilter(this,'all')">All</button>
+        <button class="filter-chip" data-filter="correct" onclick="App.setFilter(this,'correct')">
+          <span class="dot dot-green"></span> Correct
+        </button>
+        <button class="filter-chip" data-filter="partial" onclick="App.setFilter(this,'partial')">
+          <span class="dot dot-amber"></span> Partial
+        </button>
+        <button class="filter-chip" data-filter="wrong" onclick="App.setFilter(this,'wrong')">
+          <span class="dot dot-red"></span> Wrong
+        </button>
+        <button class="filter-chip" data-filter="nocite" onclick="App.setFilter(this,'nocite')">
+          <span class="dot dot-muted"></span> Not a Citation
+        </button>
+        <div class="search-wrap">
+          <input type="text" class="search-input" placeholder="🔍 Search results…" oninput="App.searchTable(this.value)" />
+        </div>
+      </div>
+
+      <!-- Results Table -->
+      <div class="table-wrap" id="tableWrap">
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🗂️</div>
+          <div class="empty-title">No Results Yet</div>
+          <div class="empty-sub">Fill in your NAP data, paste citation URLs,<br>then click <strong>Run Citation Audit</strong>.</div>
+        </div>
+
+        <table id="resultsTable" style="display:none;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Citation URL</th>
+              <th>Platform</th>
+              <th>Extracted Name</th>
+              <th>Extracted Phone</th>
+              <th>Status</th>
+              <th>Confidence</th>
+              <th>Error Type</th>
+              <th>Suggestion</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Platform Coverage -->
+      <div class="coverage-section" id="coverageSection" style="display:none;">
+        <div class="coverage-title">📍 Platform Coverage</div>
+        <div class="coverage-grid" id="coverageGrid"></div>
+      </div>
+
+    </main>
+
+    <!-- ── RIGHT PANEL: Chatbot ── -->
+    <aside class="panel panel-chat" id="chatPanel">
+
+      <div class="chat-header">
+        <div class="panel-title" style="margin-bottom:2px;">AI Assistant</div>
+        <div class="chat-subtitle">Powered by Claude · Ask about your audit</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg msg-ai">
+          <div class="msg-label">CiteScan AI</div>
+          👋 Hi! I'm your SEO audit assistant. Run a scan and I'll help you interpret the results, explain any citation issues, and suggest fixes.
+        </div>
+        <div class="msg msg-ai">
+          <div class="msg-label">CiteScan AI</div>
+          You can also ask me anything about Local SEO, NAP consistency, or citation best practices!
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="quick-chips" id="quickChips">
+          <span class="quick-chip" onclick="App.askQ(this)">What is NAP?</span>
+          <span class="quick-chip" onclick="App.askQ(this)">How to fix wrong citations?</span>
+          <span class="quick-chip" onclick="App.askQ(this)">Explain confidence score</span>
+          <span class="quick-chip" onclick="App.askQ(this)">Top citation platforms</span>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Ask about your audit…" onkeydown="if(event.key==='Enter') App.sendChat()" />
+          <button class="send-btn" onclick="App.sendChat()">Send</button>
+        </div>
+      </div>
+
+    </aside>
+
+  </div><!-- /app -->
+
+  <script src="app.js"></script>
+</body>
+</html>
